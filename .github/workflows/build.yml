@@ -24,7 +24,7 @@ jobs:
   build:
     name: vitrella (angle, release)
     # Specs and the 6-hour job limit are in the GitHub docs. Private repos get 2 vCPU and 8 GB RAM.
-    runs-on: windows-2025
+    runs-on: windows-2022
     timeout-minutes: 360
 
     steps:
