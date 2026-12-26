@@ -1,12 +1,32 @@
 # vitrella
 
-**Experimental.** A webview library that is not built on Chromium.
+**A web view for your Rust app, without Chromium.**
 
-A small wry-like wrapper around Servo 0.9 for winit apps on Windows. `src/main.rs` is a working example.
+vitrella puts web pages inside a Windows desktop app using [Servo](https://servo.org), an engine
+written in Rust. The API will feel familiar if you have used `wry`.
 
-**Not for untrusted websites.** Servo has no sandbox on Windows. A bug in the engine runs with the
-user's rights and can read their files. The multiprocess switch limits crashes, not attacks. Use
-this for pages you write and ship yourself.
+## Why try it
+
+- **No Chromium and no WebView2 runtime.** The engine is built into your app.
+- **A small, friendly API.** Load pages, run scripts, serve your own files under `app://` and
+  exchange messages with the page.
+- **Locked down by default.** Navigation is limited to the sites you allow, and messages from a
+  page are checked before your code sees them.
+- **Direct3D or OpenGL.** Build with `angle` to draw through Direct3D.
+- **Open source**, under MPL 2.0.
+
+## Before you use it: safety
+
+**Experimental. Show only pages you wrote and ship yourself.**
+
+- **Do not load untrusted websites.** There is **no sandbox**: a bug in the engine runs with your
+  user's rights and can read their files. The multiprocess switch limits crashes, not attacks.
+- **Do not handle passwords, payments or personal data** through it yet.
+- **Keep `with_allowed_origins` as narrow as you can**, and treat every message from a page as
+  untrusted input.
+- **Do not load pages over connections whose certificate can fail** (see Known gaps).
+- **Test it in your own app** before shipping. It has not been compared with WebView2 for speed
+  or memory, and several controls are missing.
 
 ## Build
 
