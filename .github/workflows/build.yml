@@ -1,0 +1,80 @@
+name: build
+
+# Builds the vitrella crate with the ANGLE feature.
+# Runs on hosted Windows. vitrella does not enable media-gstreamer, so GStreamer is not needed.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vitrella-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  CARGO_NET_RETRY: "10"
+  CARGO_TARGET_DIR: ${{ github.workspace }}\target
+  CARGO_BUILD_JOBS: ${{ github.event.repository.private && '2' || '4' }}
+  LIBCLANG_PATH: C:\Program Files\LLVM\bin
+
+jobs:
+  build:
+    name: vitrella (angle, release)
+    # Specs and the 6-hour job limit are in the GitHub docs. Private repos get 2 vCPU and 8 GB RAM.
+    runs-on: windows-2025
+    timeout-minutes: 360
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Disk space before build
+        shell: pwsh
+        run: Get-PSDrive -PSProvider FileSystem | Format-Table Name, @{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}}, @{n='UsedGB';e={[math]::Round($_.Used/1GB,1)}}
+
+      - name: Install LLVM (libclang for bindgen) and NASM
+        shell: pwsh
+        run: |
+          choco install llvm nasm -y --no-progress
+          if (-not (Test-Path "$env:LIBCLANG_PATH\libclang.dll")) { throw 'libclang.dll not found under LIBCLANG_PATH' }
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      # Registry and git checkouts only. The release target is too large for the 10 GB cache limit.
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: cargo-registry-vitrella-windows-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-registry-vitrella-windows-
+
+      - name: Check tool versions
+        shell: bash
+        run: |
+          rustc -Vv
+          cargo -V
+
+      - name: Build vitrella (release, angle)
+        shell: bash
+        run: cargo build --release --features angle --locked
+
+      - name: Disk space after build
+        if: always()
+        shell: pwsh
+        run: Get-PSDrive -PSProvider FileSystem | Format-Table Name, @{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}}
+
+      - name: Upload vitrella.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitrella-windows-angle-release
+          path: ${{ github.workspace }}\target\release\vitrella.exe
+          if-no-files-found: error
+          retention-days: 3

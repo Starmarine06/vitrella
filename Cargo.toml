@@ -1,0 +1,31 @@
+[package]
+name = "vitrella"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# default features off: no devtools or WebGPU. Clipboard is on, but the async clipboard API
+# stays disabled at runtime (see preferences() in lib.rs).
+servo = { version = "=0.9.0", default-features = false, features = ["bundled", "js_jit", "aws-lc-rs", "harfrust", "multiprocess", "clipboard"] }
+servo-base = "=0.9.0"
+rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs"] }
+winit = "0.30.13"
+url = "2"
+euclid = "0.22"
+http = "1.6"
+rfd = "0.15"
+
+[profile.release]
+lto = "thin"
+panic = "abort"
+strip = true
+
+[features]
+# Draw through Direct3D (ANGLE) instead of the OpenGL driver.
+angle = ["servo/no-wgl"]
+
+[patch.crates-io]
+# Patched copies. Each differs from the published crate in one place, marked "vitrella".
+surfman = { path = "vendor/surfman" }
+servo-paint = { path = "vendor/servo-paint" }
+servo-net = { path = "vendor/servo-net" }
